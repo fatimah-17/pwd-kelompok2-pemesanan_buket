@@ -3,16 +3,21 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// Cek apakah admin sudah login
+function rupiah($angka) {
+    return "Rp " . number_format((int)$angka, 0, ',', '.');
+}
+
 function cek_login() {
-    if (!isset($_SESSION['id_admin'])) {
-        header("Location: login.php?pesan=belum_login");
+    if (!isset($_SESSION['id_user'])) {
+        header("Location: login.php");
         exit;
     }
 }
 
-// Format angka ke Rupiah
-function rupiah($angka) {
-    return "Rp " . number_format($angka, 0, ',', '.');
+function cek_owner() {
+    cek_login();
+    if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'owner') {
+        header("Location: produk.php?status=akses_ditolak");
+        exit;
+    }
 }
-?>

@@ -1,32 +1,36 @@
 <?php
 require_once 'koneksi.php';
 require_once 'includes/functions.php';
-cek_login(); // Wajib login!
+cek_login();
 
-$jml_produk    = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total FROM produk"))['total'];
-$jml_transaksi = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total FROM transaksi"))['total'];
-$pendapatan    = mysqli_fetch_assoc(mysqli_query($conn, "SELECT SUM(total_harga) AS total FROM transaksi"))['total'] ?? 0;
+$jml_produk    = (int)(mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total FROM produk"))['total'] ?? 0);
+$row_tr        = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS jml, COALESCE(SUM(total_harga), 0) AS omzet FROM transaksi"));
+$jml_transaksi = (int)($row_tr['jml'] ?? 0);
+$pendapatan    = (int)($row_tr['omzet'] ?? 0);
 
 include 'includes/header.php';
 ?>
 
 <div class="card">
-    <h2>Selamat Datang, <?= htmlspecialchars($_SESSION['nama_lengkap']); ?>!</h2>
-    <p style="color: #666; margin-top: 5px;">Kelola katalog buket dan pantau pesanan masuk dari halaman ini.</p>
+    <h2>Selamat Datang, <?= htmlspecialchars($_SESSION['nama_lengkap'] ?? ''); ?>!</h2>
+    <p class="text-muted mt-1">Role aktif: <strong><?= htmlspecialchars(strtoupper($_SESSION['role'] ?? 'admin')); ?></strong></p>
 </div>
 
-<div class="katalog-grid">
-    <div class="card" style="text-align: center;">
+<div class="dashboard-grid">
+    <div class="card text-center">
         <h3>Total Paket Buket</h3>
-        <p style="font-size: 2rem; font-weight: bold; color: #d65a7e; margin: 10px 0;"><?= $jml_produk; ?></p>
+        <p class="stat-number-pink"><?= $jml_produk; ?></p>
         <a href="produk.php" class="btn btn-primary btn-sm">Kelola Data Buket</a>
     </div>
-    <div class="card" style="text-align: center;">
+    <div class="card text-center">
         <h3>Total Pesanan Masuk</h3>
-        <p style="font-size: 2rem; font-weight: bold; color: #28a745; margin: 10px 0;"><?= $jml_transaksi; ?></p>
-        <p style="font-size: 0.9rem; color: #555; margin-bottom: 10px;">Total Omzet: <strong><?= rupiah($pendapatan); ?></strong></p>
+        <p class="stat-number-green"><?= $jml_transaksi; ?></p>
+        <p class="stat-sub">Total Omzet: <strong><?= rupiah($pendapatan); ?></strong></p>
         <a href="laporan.php" class="btn btn-success btn-sm">Lihat Riwayat Transaksi</a>
     </div>
 </div>
 
-<?php include 'includes/footer.php'; ?>
+<?php
+mysqli_close($conn);
+include 'includes/footer.php';
+?>

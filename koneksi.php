@@ -2,7 +2,7 @@
 $host = "localhost";
 $user = "root";
 $pass = "";
-$db   = "db_bloomify";
+$db   = "db_afn";
 
 $conn = mysqli_connect($host, $user, $pass, $db);
 
