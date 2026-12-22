@@ -46,37 +46,43 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['proses_checkout'])) {
                 if ($row_p = mysqli_fetch_assoc($res_p)) {
                     $sub = $row_p['harga'] * $qty;
                     $total_harga += $sub;
-                    $detail_valid[] = ['id_produk' => $id_p, 'jumlah' => $qty, 'subtotal' => $sub];
+                    $detail_valid[] = [
+                        'id_produk' => $id_p, 
+                        'jumlah' => $qty, 
+                        'subtotal' => $sub];
                 }
             }
         }
         mysqli_stmt_close($stmt_prod);
 
         if (!empty($detail_valid) && $total_harga > 0) {
-            $kode_transaksi = "AFN-" . date("Ymd") . "-" . rand(100, 999);
+            $stmt_pel = mysqli_prepare($conn, "INSERT INTO pelanggan (nama_lengkap, no_hp, alamat) VALUES (?, ?, ?)");
+            mysqli_stmt_bind_param($stmt_pel, "sss", $nama_lengkap, $no_hp, $alamat);
 
-            $stmt_tr = mysqli_prepare($conn, "INSERT INTO transaksi (kode_transaksi, nama_lengkap, 
-            no_hp, tgl_pengambilan, alamat, kartu_ucapan, total_harga) VALUES (?, ?, ?, ?, ?, ?, ?)");
-            mysqli_stmt_bind_param($stmt_tr, "ssssssi", $kode_transaksi, $nama_lengkap, $no_hp, 
-            $tgl_pengambilan, $alamat, $kartu_ucapan, $total_harga);
+            if (mysqli_stmt_execute($stmt_pel)) {
+                $id_pelanggan_baru = mysqli_insert_id($conn);
+                mysqli_stmt_close($stmt_pel);
 
-            if (mysqli_stmt_execute($stmt_tr)) {
-                $id_transaksi_baru = mysqli_insert_id($conn);
-                mysqli_stmt_close($stmt_tr);
+                $kode_transaksi = "AFN-" . date("Ymd") . "-" . rand(100, 999);
+                $stmt_tr = mysqli_prepare($conn, "INSERT INTO transaksi (kode_transaksi, id_pelanggan, tgl_pengambilan, kartu_ucapan, total_harga) VALUES (?, ?, ?, ?, ?)");
+                mysqli_stmt_bind_param($stmt_tr, "sissi", $kode_transaksi, $id_pelanggan_baru, $tgl_pengambilan, $kartu_ucapan, $total_harga);
 
-                $stmt_det  = mysqli_prepare($conn, "INSERT INTO detail_transaksi (id_transaksi, 
-                id_produk, jumlah, subtotal) VALUES (?, ?, ?, ?)");
-                $stmt_stok = mysqli_prepare($conn, "UPDATE produk SET stok = stok - ? 
-                WHERE id_produk = ?");
+                if (mysqli_stmt_execute($stmt_tr)) {
+                    $id_transaksi_baru = mysqli_insert_id($conn);
+                    mysqli_stmt_close($stmt_pel);
 
-                foreach ($detail_valid as $d) {
-                    mysqli_stmt_bind_param($stmt_det, "iiii", $id_transaksi_baru, $d['id_produk'], 
-                    $d['jumlah'], $d['subtotal']);
+                    $stmt_det  = mysqli_prepare($conn, "INSERT INTO detail_transaksi (id_transaksi, id_produk, jumlah, subtotal) VALUES (?, ?, ?, ?)");
+                    $stmt_stok = mysqli_prepare($conn, "UPDATE produk SET stok = stok - ? WHERE id_produk = ?");
+
+                    foreach ($detail_valid as $d) {
+                    mysqli_stmt_bind_param($stmt_det, "iiii", $id_transaksi_baru, $d['id_produk'], $d['jumlah'], $d['subtotal']);
                     mysqli_stmt_execute($stmt_det);
 
                     mysqli_stmt_bind_param($stmt_stok, "ii", $d['jumlah'], $d['id_produk']);
                     mysqli_stmt_execute($stmt_stok);
                 }
+                
+                
 
                 mysqli_stmt_close($stmt_det);
                 mysqli_stmt_close($stmt_stok);
@@ -84,6 +90,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['proses_checkout'])) {
 
                 header("Location: detail_transaksi.php?id=" . $id_transaksi_baru . "&baru=1");
                 exit;
+                }
             }
         }
     }
@@ -94,8 +101,7 @@ $total_harga_awal = 0;
 $sumber_qty = isset($_POST['qty']) ? $_POST['qty'] : (isset($_POST['items']) ? $_POST['items'] : []);
 
 if (is_array($sumber_qty)) {
-    $stmt_katalog = mysqli_prepare($conn, "SELECT id_produk, kode_paket, nama_buket, harga 
-    FROM produk WHERE id_produk = ?");
+    $stmt_katalog = mysqli_prepare($conn, "SELECT id_produk, kode_paket, nama_buket, harga FROM produk WHERE id_produk = ?");
     foreach ($sumber_qty as $id_produk => $jumlah) {
         if (ctype_digit((string)$id_produk) && ctype_digit((string)$jumlah) && (int)$jumlah > 0) {
             $id_p = (int)$id_produk;
@@ -103,8 +109,7 @@ if (is_array($sumber_qty)) {
             mysqli_stmt_bind_param($stmt_katalog, "i", $id_p);
             mysqli_stmt_execute($stmt_katalog);
             $res = mysqli_stmt_get_result($stmt_katalog);
-            if ($prod = mysqli_fetch_assoc($res)) {
-                $subtotal = $prod['harga'] * $qty;
+            if ($prod = mysqli_fetch_assoc($res)) {$subtotal = $prod['harga'] * $qty;
                 $total_harga_awal += $subtotal;
                 $pesanan_terpilih[] = [
                     'id_produk'  => $prod['id_produk'],
@@ -205,8 +210,7 @@ include 'includes/header.php';
 
         <div class="form-group">
             <label>Total Harga</label>
-            <input type="text" class="form-control input-total-readonly" value="<?= 
-            rupiah($total_harga_awal); ?>" readonly>
+            <input type="text" class="form-control input-total-readonly" value="<?= rupiah($total_harga_awal); ?>" readonly>
         </div>
 
         <div class="flex-between mt-3">
