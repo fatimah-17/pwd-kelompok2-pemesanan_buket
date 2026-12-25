@@ -3,9 +3,9 @@ require_once 'koneksi.php';
 require_once 'includes/function.php';
 cek_login();
 
-$status = $_GET['status'] ?? '';
-$is_owner = (($_SESSION['role'] ?? '') === 'owner');
-$hasil = mysqli_query($conn, "SELECT id_produk, kode_paket, nama_buket, harga, stok FROM produk ORDER BY kode_paket ASC");
+$status = isset($_GET['status']) ? $_GET['status'] : '';
+$sql = "SELECT * FROM produk ORDER BY kode_paket ASC";
+$hasil = mysqli_query($conn, $sql);
 
 include 'includes/header.php';
 ?>
@@ -23,7 +23,8 @@ include 'includes/header.php';
     <?php elseif ($status === 'terhapus'): ?>
         <div class="alert alert-succes">Data paket buket berhasil dihapus.</div>
     <?php elseif ($status === 'akses_ditolak'): ?>
-        <div class="alert alert-danger">Akses ditolak! Hanya Owner yang dapat menghapus produk.</div>
+        <div class="alert alert-danger">Akses ditolak! 
+        Hanya Owner yang dapat menghapus produk.</div>
     <?php elseif ($status === 'gagal_relasi'): ?>
         <div class="alert alert-danger">Gagal menghapus! Paket buket ini sudah memiliki riwayat transaksi.</div>
     <?php elseif ($status === 'id_tidak valid'): ?>
@@ -49,13 +50,16 @@ include 'includes/header.php';
                     <?php $no = 1; while ($row = mysqli_fetch_assoc($hasil)): ?>
                     <tr>
                         <td><?= $no++; ?></td>
+                        <td><strong><?= htmlspecialchars($row['kode_buket']); ?></strong></td>
                         <td><strong><?= htmlspecialchars($row['nama_buket']); ?></strong></td>
                         <td><?= rupiah($row['harga']); ?></td>
                         <td><?= (int)$row['stok']; ?></td>
                         <td>
                             <a href="ubah_produk.php?id=<? (int)$row['id_produk']; ?>" class="btn btn-warning btn-sm">Ubah</a>
-                            <?php if ($is_owner): ?>
-                                <form action="hapus_produk.php" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus <?= htmlspecialchars($row['kode_paket']); ?> - <?= htmlspecialchars($row['nama_buket']); ?>?');">
+
+                            <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'owner'): ?>
+                                <form action="hapus_produk.php" method="POST" class="d-inline" 
+                                        onsubmit="return confirm('Yakin ingin menghapus <?= htmlspecialchars($row['kode_paket']); ?> - <?= htmlspecialchars($row['nama_buket']); ?>?');">
                                     <input type="hidden" name="id" value="<?= (int)$row['id_produk']; ?>">
                                     <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
                                 </form>
