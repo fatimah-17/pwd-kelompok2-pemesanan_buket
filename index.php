@@ -2,7 +2,7 @@
 require_once 'koneksi.php';
 include 'includes/header.php';
 
-$query_produk = mysqli_query($conn, "SELECT id_produk, kode_paket, nama_buket, harga, stok FROM produk ORDER BY kode_paket ASC");
+$query_produk = mysqli_query($conn, "SELECT * FROM produk ORDER BY kode_paket ASC");
 ?>
 
 <div class="header-title">
@@ -17,7 +17,7 @@ $query_produk = mysqli_query($conn, "SELECT id_produk, kode_paket, nama_buket, h
             <div class="produk-info">
                 <h3>
                     <?= htmlspecialchars($row['kode_paket']); ?>
-                    <span class="qty-badge d-none" id="badge-<?= (int)$row['id_produk']; ?>"></span>
+                    <span class="qty-badge d-none" id="badge-<?= (int)$row['id_produk']; ?>">0x</span>
                 </h3>
                 <div class="nama"><?= htmlspecialchars($row['nama_buket']); ?></div>
                 <div class="harga"><?= rupiah($row['harga']); ?></div>
