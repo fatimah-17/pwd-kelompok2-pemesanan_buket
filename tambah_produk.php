@@ -1,6 +1,6 @@
 <?php
 require_once 'koneksi.php';
-require_once 'includes/function.php';
+require_once 'includes/functions.php';
 cek_login();
 
 $errors = [];
